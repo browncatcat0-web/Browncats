@@ -8,8 +8,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Unzip project
-        run: unzip -q OakClient_v1.0.0_project.zip
+      - name: Unzip the project
+        run: unzip -q -o "$(ls *.zip | head -n 1)" -d project
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -18,9 +18,15 @@ jobs:
         with:
           gradle-version: 8.7
       - name: Build debug APK
-        working-directory: OakClient
-        run: gradle assembleDebug --no-daemon
+        run: |
+          DIR=$(dirname "$(find project -name settings.gradle.kts | head -n 1)")
+          cd "$DIR"
+          gradle assembleDebug --no-daemon
+      - name: Collect the APK
+        run: |
+          mkdir -p out
+          cp "$(find project -name app-debug.apk | head -n 1)" out/OakClient.apk
       - uses: actions/upload-artifact@v4
         with:
           name: OakClient-debug-apk
-          path: OakClient/app/build/outputs/apk/debug/*.apk
+          path: out/OakClient.apk
